@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Weekly Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Tahoma,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#123b63;color:white;padding:22px}
+header h1{margin:0}
+header p{margin:8px 0 0;color:#dbeafe}
+.container{max-width:1500px;margin:auto;padding:20px}
+.panel,.kpi,.pf-card{background:white;border-radius:12px;padding:18px;box-shadow:0 2px 8px #0000000c;margin-bottom:16px}
+.toolbar,.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,.upload{background:#1769aa;color:white;border:0;border-radius:7px;padding:11px 16px;cursor:pointer;font-weight:bold}
+button:hover,.upload:hover{opacity:.85}
+button.danger{background:#b91c1c}
+button.secondary{background:#64748b}
+button.success{background:#16a34a}
+input[type=file]{display:none}
+input,select{padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:white}
+.tabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.tab{background:#cbd5e1;color:#123b63}
+.tab.active{background:#1769aa;color:white}
+.page{display:none}
+.page.active{display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{border-left:5px solid #1769aa;margin:0}
+.kpi.open{border-left-color:#d97706}
+.kpi.close{border-left-color:#16a34a}
+.kpi.history{border-left-color:#7c3aed}
+.kpi.support{border-left-color:#0891b2}
+.kpi.unknown{border-left-color:#64748b}
+.kpi h2{font-size:30px;margin:10px 0 0}
+.kpi small{color:#64748b}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.chartbox{height:300px;position:relative}
+h3{color:#123b63;margin-top:0}
+.tablebox{overflow:auto;max-height:520px}
+table{width:100%;min-width:900px;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#123b63;color:white;position:sticky;top:0}
+tr:hover{background:#eff6ff}
+.note{font-size:12px;color:#64748b}
+.status{font-size:13px;font-weight:bold}
+.status.OPEN{color:#d97706}
+.status.CLOSE{color:#16a34a}
+.status.PRODUCTION_HISTORY{color:#7c3aed}
+.status.SUPPORT{color:#0891b2}
+.status.UNKNOWN{color:#64748b}
+.status.PRODUCTION_HISTORY_SUPPORT{color:#7c3aed}
+.section-title{margin:5px 0 15px}
+.home{min-height:65vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.home h2{color:#123b63;font-size:30px}
+.pf-cards{display:grid;grid-template-columns:repeat(3,minmax(200px,300px));gap:20px;margin-top:25px;width:100%;justify-content:center}
+.pf-card{padding:30px 22px;border-top:6px solid #1769aa}
+.pf-card.pf2{border-top-color:#15803d}
+.pf-card.kd{border-top-color:#9333ea}
+.pf-card h2{font-size:38px;margin:5px 0 10px;color:#1769aa}
+.pf-card.pf2 h2{color:#15803d}
+.pf-card.kd h2{color:#9333ea}
+.pf-card p{color:#64748b;line-height:1.8}
+.pf-card button{width:100%;font-size:16px;padding:14px}
+.pf-card.pf2 button{background:#15803d}
+.pf-card.kd button{background:#9333ea}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.hidden{display:none!important}
+.filter-panel{background:#fff;border-radius:12px;padding:16px;margin-bottom:18px;box-shadow:0 2px 8px #0000000c}
+.filter-panel h3{margin-bottom:12px}
+.filter-item{display:flex;flex-direction:column;gap:5px;min-width:150px}
+.filter-item label{font-size:12px;color:#64748b;font-weight:bold}
+.filter-item select{min-width:150px}
+.filter-actions{display:flex;gap:8px;align-items:end}
+.filter-actions button{padding:10px 14px}
+#kdRespPies{grid-template-columns:repeat(3,minmax(0,1fr))}
+#kdRespPies .chartbox{height:260px}
+
+/* ===== LOGIN PAGE ===== */
+#loginPage{
+min-height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+background:linear-gradient(135deg,#0f2744 0%,#123b63 50%,#1769aa 100%);
+padding:20px;
+}
+.login-box{
+background:white;
+border-radius:16px;
+padding:40px 36px;
+width:100%;
+max-width:420px;
+box-shadow:0 12px 40px rgba(0,0,0,.25);
+}
+.login-box h1{
+margin:0 0 6px;
+color:#123b63;
+font-size:26px;
+text-align:center;
+}
+.login-box .subtitle{
+text-align:center;
+color:#64748b;
+font-size:13px;
+margin-bottom:22px;
+}
+.login-field{
+margin-bottom:16px;
+}
+.login-field label{
+display:block;
+font-size:13px;
+font-weight:bold;
+color:#334155;
+margin-bottom:6px;
+}
+.login-field input, .login-field select{
+width:100%;
+padding:12px 14px;
+border:1px solid #cbd5e1;
+border-radius:8px;
+font-size:15px;
+outline:none;
+transition:border-color .2s;
+}
+.login-field input:focus, .login-field select:focus{
+border-color:#1769aa;
+box-shadow:0 0 0 3px rgba(23,105,170,.15);
+}
+.login-error{
+background:#fef2f2;
+color:#b91c1c;
+border:1px solid #fecaca;
+border-radius:8px;
+padding:10px 14px;
+font-size:13px;
+margin-bottom:16px;
+display:none;
+}
+.login-error.show{display:block}
+.login-success{
+background:#f0fdf4;
+color:#15803d;
+border:1px solid #bbf7d0;
+border-radius:8px;
+padding:10px 14px;
+font-size:13px;
+margin-bottom:16px;
+display:none;
+}
+.login-success.show{display:block}
+.login-btn{
+width:100%;
+padding:13px;
+font-size:16px;
+border-radius:8px;
+margin-top:6px;
+}
+.login-hint{
+text-align:center;
+font-size:12px;
+color:#94a3b8;
+margin-top:18px;
+line-height:1.6;
+}
+.login-switch{
+text-align:center;
+margin-top:18px;
+font-size:14px;
+}
+.login-switch a{
+color:#1769aa;
+font-weight:bold;
+cursor:pointer;
+text-decoration:none;
+}
+.login-switch a:hover{text-decoration:underline}
+
+header .header-right{
+display:flex;
+align-items:center;
+gap:12px;
+}
+header .user-badge{
+background:rgba(255,255,255,.15);
+padding:6px 14px;
+border-radius:20px;
+font-size:13px;
+}
+header .logout-btn{
+background:#b91c1c;
+padding:8px 14px;
+font-size:13px;
+border-radius:7px;
+}
+header .manage-btn{
+background:#0f766e;
+padding:8px 14px;
+font-size:13px;
+border-radius:7px;
+}
+
+/* ===== MEMBER MANAGEMENT MODAL ===== */
+.modal-overlay{
+position:fixed;
+inset:0;
+background:rgba(15,39,68,.65);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:9999;
+padding:20px;
+}
+.modal-box{
+background:white;
+border-radius:14px;
+width:100%;
+max-width:780px;
+max-height:90vh;
+overflow:auto;
+padding:28px;
+box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+.modal-box h2{
+margin:0 0 6px;
+color:#123b63;
+}
+.modal-close{
+float:right;
+background:#64748b;
+padding:6px 12px;
+font-size:13px;
+}
+.pending-table{
+width:100%;
+border-collapse:collapse;
+margin-top:16px;
+font-size:14px;
+}
+.pending-table th{
+background:#123b63;
+color:white;
+padding:10px;
+text-align:left;
+}
+.pending-table td{
+padding:10px;
+border-bottom:1px solid #e2e8f0;
+}
+.role-select{
+padding:6px 10px;
+border-radius:6px;
+border:1px solid #cbd5e1;
+}
+.badge-pending{
+background:#fef3c7;
+color:#b45309;
+padding:3px 8px;
+border-radius:99px;
+font-size:12px;
+font-weight:bold;
+}
+.badge-admin{
+background:#dbeafe;
+color:#1d4ed8;
+padding:3px 8px;
+border-radius:99px;
+font-size:12px;
+font-weight:bold;
+}
+.badge-user{
+background:#dcfce7;
+color:#15803d;
+padding:3px 8px;
+border-radius:99px;
+font-size:12px;
+font-weight:bold;
+}
+
+@media(max-width:900px){
+.pf-cards{grid-template-columns:1fr}
+.kpis{grid-template-columns:repeat(2,1fr)}
+#kdRespPies{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+.charts{grid-template-columns:1fr}
+.container{padding:10px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.kpi h2{font-size:24px}
+.filter-item{flex:1;min-width:130px}
+.filter-item select{width:100%;min-width:0}
+}
+</style>
+</head>
+
+<body>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<section id="loginPage">
+<div class="login-box">
+<h1>QA Weekly Dashboard</h1>
+<p class="subtitle" id="loginSubtitle">เข้าสู่ระบบเพื่อใช้งาน Dashboard</p>
+
+<div id="loginError" class="login-error">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+<div id="loginSuccess" class="login-success"></div>
+
+<!-- LOGIN FORM -->
+<div id="loginForm">
+<div class="login-field">
+<label for="loginUser">ชื่อผู้ใช้ (Username)</label>
+<input type="text" id="loginUser" placeholder="admin" autocomplete="username">
+</div>
+
+<div class="login-field">
+<label for="loginPass">รหัสผ่าน (Password)</label>
+<input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+</div>
+
+<button class="login-btn" onclick="doLogin()">เข้าสู่ระบบ</button>
+
+<div class="login-switch">
+ยังไม่มีบัญชี? <a onclick="showRegisterForm()">สมัครสมาชิก</a>
+</div>
+
+<p class="login-hint">
+สำหรับทดสอบ:<br>
+<b>admin</b> / admin123 → จัดการได้ทั้งหมด<br>
+<b>user</b> / user123 → ดู Dashboard อย่างเดียว
+</p>
+</div>
+
+<!-- REGISTER FORM -->
+<div id="registerForm" class="hidden">
+<div class="login-field">
+<label for="regUser">ชื่อผู้ใช้ (Username)</label>
+<input type="text" id="regUser" placeholder="ตั้งชื่อผู้ใช้" autocomplete="username">
+</div>
+
+<div class="login-field">
+<label for="regPass">รหัสผ่าน (Password)</label>
+<input type="password" id="regPass" placeholder="ตั้งรหัสผ่าน" autocomplete="new-password">
+</div>
+
+<div class="login-field">
+<label for="regPass2">ยืนยันรหัสผ่าน</label>
+<input type="password" id="regPass2" placeholder="ยืนยันรหัสผ่านอีกครั้ง">
+</div>
+
+<button class="login-btn" onclick="doRegister()">สมัครสมาชิก</button>
+
+<div class="login-switch">
+มีบัญชีแล้ว? <a onclick="showLoginForm()">เข้าสู่ระบบ</a>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ==================== MEMBER MANAGEMENT MODAL ==================== -->
+<div id="memberModal" class="modal-overlay hidden">
+<div class="modal-box">
+<button class="modal-close" onclick="closeMemberModal()">ปิด</button>
+<h2>จัดการสมาชิก</h2>
+<p class="note">อนุมัติผู้ใช้ใหม่ และกำหนดสิทธิ์ (Role)</p>
+
+<h3 style="margin-top:24px">รายการรออนุมัติ</h3>
+<div id="pendingList"></div>
+
+<h3 style="margin-top:28px">สมาชิกที่อนุมัติแล้ว</h3>
+<div id="approvedList"></div>
+</div>
+</div>
+
+<!-- ==================== MAIN APP (hidden until login) ==================== -->
+<div id="appRoot" class="hidden">
+
+<header>
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+<div>
+<h1>QA WEEKLY DASHBOARD</h1>
+<p id="headerSubtitle">QA EXPRESS / MARKETING / KD CLAIM</p>
+</div>
+<div class="header-right">
+<span class="user-badge" id="userBadge">admin</span>
+<button class="manage-btn hidden" id="manageMemberBtn" onclick="openMemberModal()">จัดการสมาชิก</button>
+<button class="logout-btn" onclick="doLogout()">ออกจากระบบ</button>
+</div>
+</div>
+</header>
+
+<div class="container">
+
+<section id="homePage" class="home">
+<h2>SELECT DASHBOARD</h2>
+<p class="note">เลือก Dashboard ที่ต้องการใช้งาน</p>
+
+<div class="pf-cards">
+<div class="pf-card">
+<h2>PF1</h2>
+<p>QA EXPRESS<br>MARKETING<br>PF1 Issue Monitoring</p>
+<button onclick="enterPF('PF1')">ENTER PF1</button>
+</div>
+
+<div class="pf-card pf2">
+<h2>PF2</h2>
+<p>QA EXPRESS<br>MARKETING<br>PF2 Issue Monitoring</p>
+<button onclick="enterPF('PF2')">ENTER PF2</button>
+</div>
+
+<div class="pf-card kd">
+<h2>KD CLAIM</h2>
+<p>TYPE UNIT ANALYSIS<br>OPEN / CLOSE / HISTORY SUPPORT<br>KD Claim Monitoring</p>
+<button onclick="enterPF('KD')">ENTER KD CLAIM</button>
+</div>
+</div>
+</section>
+
+<section id="dashboardPage" class="hidden">
+
+<div class="topbar">
+<div>
+<h2 id="pfTitle">Dashboard</h2>
+<span class="note" id="pfDescription"></span>
+</div>
+<button class="secondary" onclick="goHome()">← กลับหน้าเลือก Dashboard</button>
+</div>
+
+<div class="panel" id="importPanel">
+<h3>Excel Data Import</h3>
+<div class="toolbar">
+<label class="upload" for="excelFile">เลือกไฟล์ Excel</label>
+<input type="file" id="excelFile" accept=".xlsx,.xls,.xlsm">
+
+<button id="exportExpressBtn" onclick="exportCSV('express')">Export Express CSV</button>
+<button id="exportClaimBtn" onclick="exportCSV('claim')">Export Marketing CSV</button>
+<button id="exportKDBtn" onclick="exportCSV('kd')">Export KD CSV</button>
+<button class="danger" onclick="clearCurrentPF()">ล้างข้อมูล Dashboard นี้</button>
+
+<span id="importStatus" class="status">กรุณาเลือกไฟล์ Excel</span>
+</div>
+<p class="note" id="importNote"></p>
+</div>
+
+<div id="pfTabs" class="tabs">
+<button id="expressTab" class="tab active" onclick="showPage('express')">QA EXPRESS</button>
+<button id="claimTab" class="tab" onclick="showPage('claim')">MARKETING</button>
+</div>
+
+<!-- EXPRESS -->
+<section id="expressPage" class="page active">
+<h2 class="section-title">QA EXPRESS Dashboard</h2>
+
+<div class="filter-panel">
+<h3>Dashboard Filter - QA EXPRESS</h3>
+<div class="filters">
+<div class="filter-item">
+<label>YEAR</label>
+<select id="expressYearFilter" onchange="updateDashboard('express')">
+<option value="">ทุกปี</option>
+</select>
+</div>
+<div class="filter-item">
+<label>MONTH</label>
+<select id="expressMonthDashboardFilter" onchange="updateDashboard('express')">
+<option value="">ทุกเดือน</option>
+</select>
+</div>
+<div class="filter-item">
+<label>MODEL</label>
+<select id="expressModelDashboardFilter" onchange="updateDashboard('express')">
+<option value="">ทุก Model</option>
+</select>
+</div>
+<div class="filter-actions">
+<button class="secondary" onclick="resetDashboardFilter('express')">Reset Filter</button>
+</div>
+</div>
+<p class="note">ตัวกรองนี้มีผลกับ KPI, กราฟ และตาราง QA EXPRESS เท่านั้น</p>
+</div>
+
+<div class="kpis">
+<div class="kpi"><small>จำนวนปัญหาทั้งหมด</small><h2 id="expressTotal">0</h2></div>
+<div class="kpi open"><small>OPEN</small><h2 id="expressOpen">0</h2></div>
+<div class="kpi close"><small>CLOSE</small><h2 id="expressClose">0</h2></div>
+<div class="kpi history"><small>PRODUCTION HISTORY</small><h2 id="expressHistory">0</h2></div>
+<div class="kpi support"><small>SUPPORT</small><h2 id="expressSupport">0</h2></div>
+<div class="kpi unknown"><small>UNKNOWN</small><h2 id="expressUnknown">0</h2></div>
+<div class="kpi"><small>จำนวน Model</small><h2 id="expressModels">0</h2></div>
+<div class="kpi"><small>จำนวนเดือน</small><h2 id="expressMonths">0</h2></div>
+</div>
+
+<div class="charts">
+<div class="panel"><h3>Monthly QA Problem</h3><div class="chartbox"><canvas id="expressMonthly"></canvas></div></div>
+<div class="panel"><h3>Monthly Status</h3><div class="chartbox"><canvas id="expressStatus"></canvas></div></div>
+<div class="panel"><h3>Problem by Model</h3><div class="chartbox"><canvas id="expressModel"></canvas></div></div>
+<div class="panel"><h3>Top 10 Trouble Title</h3><div class="chartbox"><canvas id="expressTrouble"></canvas></div></div>
+<div class="panel"><h3>Cause Category</h3><div class="chartbox"><canvas id="expressCause"></canvas></div></div>
+</div>
+
+<div class="panel">
+<h3>QA Issue Tracking</h3>
+<div class="filters">
+<input id="expressSearch" placeholder="ค้นหาปัญหา..." oninput="renderTable('express')">
+<select id="expressModelFilter" onchange="renderTable('express')"><option value="">ทุก Model</option></select>
+<select id="expressMonthFilter" onchange="renderTable('express')"><option value="">ทุกเดือน</option></select>
+<select id="expressStatusFilter" onchange="renderTable('express')">
+<option value="">ทุก Status</option>
+<option value="OPEN">OPEN</option>
+<option value="CLOSE">CLOSE</option>
+<option value="PRODUCTION HISTORY">PRODUCTION HISTORY</option>
+<option value="SUPPORT">SUPPORT</option>
+<option value="UNKNOWN">UNKNOWN</option>
+</select>
+</div>
+<div class="tablebox">
+<table>
+<thead><tr>
+<th>DATE</th><th>MODEL</th><th>EXPRESS NO</th>
+<th>TROUBLE TITLE</th><th>SYMPTOM</th><th>CAUSE CATEGORY</th><th>STATUS</th>
+</tr></thead>
+<tbody id="expressTable"><tr><td colspan="7">กรุณา Import Excel</td></tr></tbody>
+</table>
+</div>
+<p id="expressCount" class="note">แสดง 0 รายการ</p>
+</div>
+</section>
+
+<!-- MARKETING -->
+<section id="claimPage" class="page">
+<h2 class="section-title">MARKETING Dashboard</h2>
+
+<div class="filter-panel">
+<h3>Dashboard Filter - MARKETING</h3>
+<div class="filters">
+<div class="filter-item">
+<label>YEAR</label>
+<select id="claimYearFilter" onchange="updateDashboard('claim')">
+<option value="">ทุกปี</option>
+</select>
+</div>
+<div class="filter-item">
+<label>MONTH</label>
+<select id="claimMonthDashboardFilter" onchange="updateDashboard('claim')">
+<option value="">ทุกเดือน</option>
+</select>
+</div>
+<div class="filter-item">
+<label>MODEL</label>
+<select id="claimModelDashboardFilter" onchange="updateDashboard('claim')">
+<option value="">ทุก Model</option>
+</select>
+</div>
+<div class="filter-actions">
+<button class="secondary" onclick="resetDashboardFilter('claim')">Reset Filter</button>
+</div>
+</div>
+<p class="note">ตัวกรองนี้มีผลกับ KPI, กราฟ และตาราง MARKETING เท่านั้น</p>
+</div>
+
+<div class="kpis">
+<div class="kpi"><small>จำนวน Claim ทั้งหมด</small><h2 id="claimTotal">0</h2></div>
+<div class="kpi open"><small>OPEN</small><h2 id="claimOpen">0</h2></div>
+<div class="kpi close"><small>CLOSE</small><h2 id="claimClose">0</h2></div>
+<div class="kpi history"><small>PRODUCTION HISTORY</small><h2 id="claimHistory">0</h2></div>
+<div class="kpi support"><small>SUPPORT</small><h2 id="claimSupport">0</h2></div>
+<div class="kpi unknown"><small>UNKNOWN</small><h2 id="claimUnknown">0</h2></div>
+<div class="kpi"><small>จำนวน Model</small><h2 id="claimModels">0</h2></div>
+<div class="kpi"><small>จำนวนเดือน</small><h2 id="claimMonths">0</h2></div>
+</div>
+
+<div class="charts">
+<div class="panel"><h3>Monthly Marketing</h3><div class="chartbox"><canvas id="claimMonthly"></canvas></div></div>
+<div class="panel"><h3>Monthly Status</h3><div class="chartbox"><canvas id="claimStatus"></canvas></div></div>
+<div class="panel"><h3>Claim by Model</h3><div class="chartbox"><canvas id="claimModel"></canvas></div></div>
+<div class="panel"><h3>Top 10 Claim Title</h3><div class="chartbox"><canvas id="claimTrouble"></canvas></div></div>
+<div class="panel"><h3>Claim Cause Category</h3><div class="chartbox"><canvas id="claimCause"></canvas></div></div>
+</div>
+
+<div class="panel">
+<h3>Marketing Issue Tracking</h3>
+<div class="filters">
+<input id="claimSearch" placeholder="ค้นหา Claim..." oninput="renderTable('claim')">
+<select id="claimModelFilter" onchange="renderTable('claim')"><option value="">ทุก Model</option></select>
+<select id="claimMonthFilter" onchange="renderTable('claim')"><option value="">ทุกเดือน</option></select>
+<select id="claimStatusFilter" onchange="renderTable('claim')">
+<option value="">ทุก Status</option>
+<option value="OPEN">OPEN</option>
+<option value="CLOSE">CLOSE</option>
+<option value="PRODUCTION HISTORY">PRODUCTION HISTORY</option>
+<option value="SUPPORT">SUPPORT</option>
+<option value="UNKNOWN">UNKNOWN</option>
+</select>
+</div>
+<div class="tablebox">
+<table>
+<thead><tr>
+<th>INFORM DATE</th><th>MODEL</th><th>CLAIM NO</th>
+<th>CLAIM TITLE</th><th>DETAIL</th><th>CAUSE CATEGORY</th><th>ALL STATUS</th>
+</tr></thead>
+<tbody id="claimTable"><tr><td colspan="7">กรุณา Import Excel</td></tr></tbody>
+</table>
+</div>
+<p id="claimCount" class="note">แสดง 0 รายการ</p>
+</div>
+</section>
+
+<!-- KD CLAIM -->
+<section id="kdPage" class="page">
+<h2 class="section-title">KD CLAIM Dashboard</h2>
+
+<div class="kpis">
+<div class="kpi"><small>จำนวน Claim ทั้งหมด</small><h2 id="kdTotal">0</h2></div>
+<div class="kpi open"><small>OPEN</small><h2 id="kdOpen">0</h2></div>
+<div class="kpi close"><small>CLOSE</small><h2 id="kdClose">0</h2></div>
+<div class="kpi history"><small>PRODUCTION HISTORY SUPPORT</small><h2 id="kdHistorySupport">0</h2></div>
+<div class="kpi"><small>จำนวน TYPE UNIT</small><h2 id="kdTypes">0</h2></div>
+<div class="kpi"><small>จำนวนปี</small><h2 id="kdYears">0</h2></div>
+</div>
+
+<div class="panel">
+<h3>ตัวกรองปี</h3>
+<div class="filters">
+<label for="kdYearFilter">YEAR:</label>
+<select id="kdYearFilter" onchange="updateKD()"><option value="">ทุกปี</option></select>
+<span class="note">เลือกปีเพื่อดูกราฟรายเดือนของปีนั้น</span>
+</div>
+</div>
+
+<div class="charts">
+<div class="panel"><h3>KD CLAIM by TYPE UNIT</h3><div class="chartbox"><canvas id="kdTypeChart"></canvas></div></div>
+<div class="panel"><h3>Monthly KD CLAIM</h3><div class="chartbox"><canvas id="kdMonthlyChart"></canvas></div></div>
+<div class="panel"><h3>STATUS by TYPE UNIT</h3><div class="chartbox"><canvas id="kdStatusChart"></canvas></div></div>
+<div class="panel"><h3>OPEN by TYPE UNIT</h3><div class="chartbox"><canvas id="kdStatusPie"></canvas></div></div>
+</div>
+
+<h3 class="section-title">OPEN แยกตามแผนก (Resp.) ของแต่ละ TYPE UNIT</h3>
+<div class="charts" id="kdRespPies"></div>
+
+<div class="panel">
+<h3>KD CLAIM Issue Tracking</h3>
+<div class="filters">
+<input id="kdSearch" placeholder="ค้นหา Claim No." oninput="renderKDTable()">
+<select id="kdTypeFilter" onchange="renderKDTable()"><option value="">ทุก TYPE UNIT</option></select>
+<select id="kdStatusFilter" onchange="renderKDTable()">
+<option value="">ทุก Status</option>
+<option value="OPEN">OPEN</option>
+<option value="CLOSE">CLOSE</option>
+<option value="PRODUCTION HISTORY SUPPORT">PRODUCTION HISTORY SUPPORT</option>
+</select>
+</div>
+<div class="tablebox">
+<table>
+<thead><tr>
+<th>DATE FULL</th><th>MONTH</th><th>YEAR</th>
+<th>Claim No.</th><th>TYPE UNIT</th><th>STATUS</th>
+</tr></thead>
+<tbody id="kdTable"><tr><td colspan="6">กรุณา Import Excel</td></tr></tbody>
+</table>
+</div>
+<p id="kdCount" class="note">แสดง 0 รายการ</p>
+</div>
+</section>
+
+</section>
+</div>
+
+</div><!-- /appRoot -->
+
+<script>
+// ==================================================
+// AUTH + ROLE-BASED ACCESS CONTROL
+// ==================================================
+
+const SEED_ACCOUNTS = {
+admin: { pass: "admin123", role: "admin" },
+user: { pass: "user123", role: "user" }
+};
+
+let authState = {
+loggedIn: false,
+username: "",
+role: ""
+};
+
+// ---------- LocalStorage Helpers ----------
+function loadUsers() {
+try {
+return JSON.parse(localStorage.getItem("qa_users") || "[]");
+} catch(e) {
+return [];
+}
+}
+
+function saveUsers(users) {
+localStorage.setItem("qa_users", JSON.stringify(users));
+}
+
+function getAllAccounts() {
+// รวม seed + บัญชีที่อนุมัติแล้ว
+const stored = loadUsers().filter(u => u.status === "approved");
+const map = {...SEED_ACCOUNTS};
+
+stored.forEach(u => {
+map[u.username.toLowerCase()] = {
+pass: u.pass,
+role: u.role
+};
+});
+return map;
+}
+
+// ---------- Login / Logout ----------
+function doLogin() {
+const user = document.getElementById("loginUser").value.trim().toLowerCase();
+const pass = document.getElementById("loginPass").value;
+const errBox = document.getElementById("loginError");
+
+errBox.classList.remove("show");
+
+const formData = new FormData();
+formData.append("user", user);
+formData.append("pass", pass);
+
+fetch("API.aspx?action=login", { method: "POST", body: formData })
+.then(r => r.json())
+.then(data => {
+if (data.ok) {
+authState.loggedIn = true;
+authState.username = user;
+authState.role = data.role;
+showApp();
+} else {
+errBox.textContent = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
+errBox.classList.add("show");
+}
+})
+.catch(() => {
+errBox.textContent = "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้";
+errBox.classList.add("show");
+});
+}
+
+function doLogout() {
+authState.loggedIn = false;
+authState.username = "";
+authState.role = "";
+document.getElementById("appRoot").classList.add("hidden");
+document.getElementById("loginPage").classList.remove("hidden");
+document.getElementById("loginUser").value = "";
+document.getElementById("loginPass").value = "";
+document.getElementById("loginError").classList.remove("show");
+document.getElementById("loginSuccess").classList.remove("show");
+showLoginForm();
+goHome();
+}
+
+function applyRoleUI() {
+const isAdmin = authState.role === "admin";
+
+// แผง Import / Export / ล้างข้อมูล — เฉพาะ admin
+const importPanel = document.getElementById("importPanel");
+if (importPanel) {
+importPanel.classList.toggle("hidden", !isAdmin);
+}
+
+// ปุ่มจัดการสมาชิก — เฉพาะ admin
+const manageBtn = document.getElementById("manageMemberBtn");
+if (manageBtn) {
+manageBtn.classList.toggle("hidden", !isAdmin);
+}
+}
+
+function showApp() {
+document.getElementById("loginPage").classList.add("hidden");
+document.getElementById("appRoot").classList.remove("hidden");
+const label = authState.username + (authState.role === "user" ? " (view only)" : " (admin)");
+document.getElementById("userBadge").textContent = label;
+applyRoleUI();
+}
+
+// ---------- Register ----------
+function showRegisterForm() {
+document.getElementById("loginForm").classList.add("hidden");
+document.getElementById("registerForm").classList.remove("hidden");
+document.getElementById("loginSubtitle").textContent = "สมัครสมาชิกใหม่";
+document.getElementById("loginError").classList.remove("show");
+document.getElementById("loginSuccess").classList.remove("show");
+}
+
+function showLoginForm() {
+document.getElementById("registerForm").classList.add("hidden");
+document.getElementById("loginForm").classList.remove("hidden");
+document.getElementById("loginSubtitle").textContent = "เข้าสู่ระบบเพื่อใช้งาน Dashboard";
+document.getElementById("loginError").classList.remove("show");
+document.getElementById("loginSuccess").classList.remove("show");
+}
+
+function doRegister() {
+const user = document.getElementById("regUser").value.trim().toLowerCase();
+const pass = document.getElementById("regPass").value;
+const pass2 = document.getElementById("regPass2").value;
+const errBox = document.getElementById("loginError");
+const successBox = document.getElementById("loginSuccess");
+
+errBox.classList.remove("show");
+successBox.classList.remove("show");
+
+if (!user || !pass) {
+errBox.textContent = "กรุณากรอก Username และ Password";
+errBox.classList.add("show");
+return;
+}
+
+if (pass !== pass2) {
+errBox.textContent = "รหัสผ่านยืนยันไม่ตรงกัน";
+errBox.classList.add("show");
+return;
+}
+
+const formData = new FormData();
+formData.append("user", user);
+formData.append("pass", pass);
+
+fetch("API.aspx?action=register", { method: "POST", body: formData })
+.then(r => r.text())
+.then(text => {
+try {
+const data = JSON.parse(text);
+if (data.ok) {
+successBox.textContent = "สมัครสำเร็จ! รอ Admin อนุมัติ";
+successBox.classList.add("show");
+document.getElementById("regUser").value = "";
+document.getElementById("regPass").value = "";
+document.getElementById("regPass2").value = "";
+} else {
+errBox.textContent = "Error: " + (data.error || "ไม่สามารถสมัครได้");
+errBox.classList.add("show");
+}
+} catch {
+errBox.textContent = "Server Error: " + text.substring(0, 100);
+errBox.classList.add("show");
+}
+})
+.catch(e => {
+errBox.textContent = "ไม่สามารถเชื่อมต่อ: " + e.message;
+errBox.classList.add("show");
+});
+}
+
+// ---------- Member Management (Admin only) ----------
+function openMemberModal() {
+if (authState.role !== "admin") return;
+renderMemberLists();
+document.getElementById("memberModal").classList.remove("hidden");
+}
+
+function closeMemberModal() {
+document.getElementById("memberModal").classList.add("hidden");
+}
+
+function renderMemberLists() {
+const users = loadUsers();
+const pending = users.filter(u => u.status === "pending");
+const approved = users.filter(u => u.status === "approved");
+
+// Pending
+const pendingBox = document.getElementById("pendingList");
+if (pending.length === 0) {
+pendingBox.innerHTML = '<p class="note">ไม่มีรายการรออนุมัติ</p>';
+} else {
+pendingBox.innerHTML = `
+<table class="pending-table">
+<thead>
+<tr>
+<th>Username</th>
+<th>วันที่สมัคร</th>
+<th>กำหนด Role</th>
+<th>การดำเนินการ</th>
+</tr>
+</thead>
+<tbody>
+${pending.map((u, i) => `
+<tr>
+<td><b>${escapeHTML(u.username)}</b></td>
+<td>${u.createdAt ? new Date(u.createdAt).toLocaleString("th-TH") : "-"}</td>
+<td>
+<select id="roleSelect_${i}" class="role-select">
+<option value="user">user (ดูอย่างเดียว)</option>
+<option value="admin">admin (จัดการไฟล์ได้)</option>
+</select>
+</td>
+<td>
+<button class="success" onclick="approveUser('${escapeHTML(u.username)}', ${i})">อนุมัติ</button>
+<button class="danger" onclick="rejectUser('${escapeHTML(u.username)}')">ปฏิเสธ</button>
+</td>
+</tr>
+`).join("")}
+</tbody>
+</table>
+`;
+}
+
+// Approved
+const approvedBox = document.getElementById("approvedList");
+if (approved.length === 0) {
+approvedBox.innerHTML = '<p class="note">ยังไม่มีสมาชิกที่อนุมัติเพิ่มเติม</p>';
+} else {
+approvedBox.innerHTML = `
+<table class="pending-table">
+<thead>
+<tr>
+<th>Username</th>
+<th>Role</th>
+<th>การดำเนินการ</th>
+</tr>
+</thead>
+<tbody>
+${approved.map(u => `
+<tr>
+<td><b>${escapeHTML(u.username)}</b></td>
+<td>
+<span class="${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">
+${u.role}
+</span>
+</td>
+<td>
+<button class="secondary" onclick="changeRole('${escapeHTML(u.username)}')">
+เปลี่ยน Role
+</button>
+<button class="danger" onclick="deleteUser('${escapeHTML(u.username)}')">ลบ</button>
+</td>
+</tr>
+`).join("")}
+</tbody>
+</table>
+`;
+}
+}
+
+function approveUser(username, index) {
+const select = document.getElementById("roleSelect_" + index);
+const role = select ? select.value : "user";
+
+const users = loadUsers();
+const user = users.find(u => u.username === username && u.status === "pending");
+if (!user) return;
+
+user.status = "approved";
+user.role = role;
+saveUsers(users);
+renderMemberLists();
+alert("อนุมัติ " + username + " เป็น " + role + " เรียบร้อย");
+}
+
+function rejectUser(username) {
+if (!confirm("ต้องการปฏิเสธและลบ " + username + " ใช่หรือไม่?")) return;
+let users = loadUsers();
+users = users.filter(u => !(u.username === username && u.status === "pending"));
+saveUsers(users);
+renderMemberLists();
+}
+
+function changeRole(username) {
+const users = loadUsers();
+const user = users.find(u => u.username === username && u.status === "approved");
+if (!user) return;
+
+const newRole = user.role === "admin" ? "user" : "admin";
+if (!confirm("เปลี่ยน " + username + " จาก " + user.role + " → " + newRole + " ?")) return;
+
+user.role = newRole;
+saveUsers(users);
+renderMemberLists();
+}
+
+function deleteUser(username) {
+if (!confirm("ต้องการลบผู้ใช้ " + username + " ใช่หรือไม่?")) return;
+let users = loadUsers();
+users = users.filter(u => u.username !== username);
+saveUsers(users);
+renderMemberLists();
+}
+
+// Enter key support
+document.addEventListener("DOMContentLoaded", function() {
+const passEl = document.getElementById("loginPass");
+const userEl = document.getElementById("loginUser");
+if (passEl) {
+passEl.addEventListener("keydown", function(e) {
+if (e.key === "Enter") doLogin();
+});
+}
+if (userEl) {
+userEl.addEventListener("keydown", function(e) {
+if (e.key === "Enter" && passEl) passEl.focus();
+});
+}
+});
+
+// ==================================================
+// DATABASE
+// ==================================================
+
+let currentPF = "PF1";
+
+let database = {
+PF1: { express: [], claim: [] },
+PF2: { express: [], claim: [] },
+KD: { kd: [] }
+};
+
+let charts = {};
+
+const months = [
+"ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.",
+"ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."
+];
+
+const statuses = ["OPEN","CLOSE","PRODUCTION HISTORY","SUPPORT","UNKNOWN"];
+
+const statusColors = {
+"OPEN": "#d97706",
+"CLOSE": "#16a34a",
+"PRODUCTION HISTORY": "#7c3aed",
+"SUPPORT": "#0891b2",
+"UNKNOWN": "#64748b",
+"PRODUCTION HISTORY SUPPORT": "#7c3aed"
+};
+
+const kdStatuses = ["OPEN","CLOSE","PRODUCTION HISTORY SUPPORT"];
+const kdTypes = ["ADF/RD","CGSN OTHER","KD OTHER","KOREA OTHER","T-NEO"];
+
+const pieColors = [
+"#9333ea","#1769aa","#d97706","#16a34a","#dc2626",
+"#0891b2","#db2777","#65a30d","#ea580c","#64748b"
+];
+
+const respColorMap = {"ไม่ระบุ":"#94a3b8"};
+
+function getRespColor(name) {
+if (!respColorMap[name]) {
+respColorMap[name] = pieColors[(Object.keys(respColorMap).length - 1) % pieColors.length];
+}
+return respColorMap[name];
+}
+
+const sliceLabelPlugin = {
+id: "sliceLabel",
+afterDatasetsDraw(chart) {
+if (chart.config.type !== "pie") return;
+const ctx = chart.ctx;
+const ds = chart.data.datasets[0];
+const total = ds.data.reduce((a,b) => a+b, 0);
+if (!total) return;
+chart.getDatasetMeta(0).data.forEach((arc, i) => {
+const v = ds.data[i];
+if (!v) return;
+const p = arc.tooltipPosition();
+ctx.save();
+ctx.fillStyle = "#fff";
+ctx.font = "bold 14px Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.shadowColor = "rgba(0,0,0,.6)";
+ctx.shadowBlur = 3;
+ctx.fillText(v + " (" + Math.round(v/total*100) + "%)", p.x, p.y);
+ctx.restore();
+});
+}
+};
+
+// ==================================================
+// COLUMN ALIASES - PF1/PF2
+// ==================================================
+
+const aliases = {
+date: ["DATE","OCCUR DATE","OCCURRED DATE","วันที่","INFORM DATE"],
+month: ["MONTH","เดือน"],
+model: ["MODEL","MODEL NAME"],
+express: ["EXPRESS NO","EXPRESS NUMBER","CLAIM NO","CLAIM NUMBER","MARKET CLAIM NO"],
+trouble: ["TROUBLE TITLE","TROUBLE","CLAIM TITLE","CLAIM SUBJECT","TITLE"],
+symptom: ["SYMPTOM OF DETAIL","SYMPTOM","DETAIL","DESCRIPTION","CLAIM DETAIL"],
+cause: ["CAUSE CATEGORY","SYMPTOM CATEGORY","CAUSE"],
+status: ["ALL STATUS"]
+};
+
+function normalize(v) {
+return String(v ?? "")
+.normalize("NFKC")
+.replace(/\u00A0/g, " ")
+.trim()
+.toUpperCase()
+.replace(/[\r\n]+/g, " ")
+.replace(/[._-]/g, " ")
+.replace(/\s+/g, " ");
+}
+
+function cleanTypeUnit(v) {
+return normalize(v);
+}
+
+function findColumn(headers, key) {
+const h = headers.map(normalize);
+for (const a of aliases[key]) {
+const i = h.findIndex(x => x === normalize(a));
+if (i >= 0) return i;
+}
+for (const a of aliases[key]) {
+const target = normalize(a);
+const i = h.findIndex(x => x.includes(target));
+if (i >= 0) return i;
+}
+return -1;
+}
+
+// ==================================================
+// DATE / MONTH / YEAR
+// ==================================================
+
+function parseDate(v) {
+if (v === null || v === undefined || v === "") return null;
+if (v instanceof Date && !isNaN(v.getTime())) {
+return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+}
+if (typeof v === "number" && v > 0 && v < 100000) {
+const d = XLSX.SSF.parse_date_code(v);
+if (d) return new Date(d.y, d.m - 1, d.d);
+}
+const s = String(v).trim();
+if (!s) return null;
+
+let m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})(?:\s.*)?$/);
+if (m) {
+let day = Number(m[1]);
+let month = Number(m[2]);
+let year = Number(m[3]);
+if (year > 2400) year -= 543;
+if (year < 100) year += 2000;
+const d = new Date(year, month - 1, day);
+if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) return d;
+return null;
+}
+
+m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:\s.*)?$/);
+if (m) {
+let year = Number(m[1]);
+const month = Number(m[2]);
+const day = Number(m[3]);
+if (year > 2400) year -= 543;
+const d = new Date(year, month - 1, day);
+if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) return d;
+return null;
+}
+
+const d = new Date(s);
+if (isNaN(d.getTime())) return null;
+return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function parseMonth(v, date) {
+if (v !== null && v !== undefined && String(v).trim() !== "") {
+const s = normalize(v);
+const n = Number(s);
+if (n >= 1 && n <= 12) return n - 1;
+
+const thai = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const shortThai = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+for (let i = 0; i < 12; i++) {
+if (s.includes(normalize(thai[i])) || s === normalize(shortThai[i])) return i;
+}
+const english = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+for (let i = 0; i < 12; i++) {
+if (s.startsWith(english[i])) return i;
+}
+}
+return date ? date.getMonth() : -1;
+}
+
+function parseYear(v, date) {
+if (v !== null && v !== undefined && String(v).trim() !== "") {
+let y = Number(String(v).trim());
+if (y > 2400) y -= 543;
+if (y < 100) y += 2000;
+if (y >= 1900 && y <= 2200) return y;
+}
+return date ? date.getFullYear() : null;
+}
+
+function getMonth(r) {
+return Number.isInteger(r.month) ? r.month : (r.date ? r.date.getMonth() : -1);
+}
+
+function getYear(r) {
+return r.year || (r.date ? r.date.getFullYear() : null);
+}
+
+// ==================================================
+// STATUS
+// ==================================================
+
+function getStatus(v) {
+const s = normalize(v);
+if (["OPEN","OPENING","O","ONGOING","IN PROGRESS"].includes(s)) return "OPEN";
+if (["CLOSE","CLOSED","CLOSING","C","COMPLETED","DONE"].includes(s)) return "CLOSE";
+if (["PRODUCTION HISTORY","PRODUCTIONHISTORY","PRODUCTION HIST","PRODUCTION"].includes(s)) return "PRODUCTION HISTORY";
+if (["SUPPORT","SUPPORTING"].includes(s)) return "SUPPORT";
+return "UNKNOWN";
+}
+
+function getKDStatus(v) {
+const s = normalize(v);
+if (["OPEN","OPENING","O","ONGOING","IN PROGRESS"].includes(s)) return "OPEN";
+if (["CLOSE","CLOSED","CLOSING","C","COMPLETED","DONE"].includes(s)) return "CLOSE";
+return "PRODUCTION HISTORY SUPPORT";
+}
+
+function escapeHTML(v) {
+return String(v ?? "").replace(/[&<>"']/g, c => ({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
+
+function statusClass(status) {
+return "status " + status.replace(/\s+/g, "_");
+}
+
+// ==================================================
+// NAVIGATION
+// ==================================================
+
+function enterPF(pf) {
+currentPF = pf;
+document.getElementById("homePage").classList.add("hidden");
+document.getElementById("dashboardPage").classList.remove("hidden");
+
+const isKD = pf === "KD";
+
+document.getElementById("pfTitle").textContent = isKD ? "KD CLAIM Dashboard" : pf + " Dashboard";
+document.getElementById("pfDescription").textContent = isKD ? "KD CLAIM - TYPE UNIT Monitoring" : "QA EXPRESS & MARKETING Monitoring";
+
+document.getElementById("pfTabs").classList.toggle("hidden", isKD);
+document.getElementById("expressPage").classList.toggle("active", !isKD);
+document.getElementById("claimPage").classList.remove("active");
+document.getElementById("kdPage").classList.toggle("active", isKD);
+
+document.getElementById("expressTab").classList.toggle("active", !isKD);
+document.getElementById("claimTab").classList.remove("active");
+
+document.getElementById("exportExpressBtn").classList.toggle("hidden", isKD);
+document.getElementById("exportClaimBtn").classList.toggle("hidden", isKD);
+document.getElementById("exportKDBtn").classList.toggle("hidden", !isKD);
+
+document.getElementById("importNote").textContent = isKD
+? "KD CLAIM: ใช้คอลัมน์ Claim No., TYPE UNIT, STATUS, DATE FULL และ Resp. (ถ้ามี)"
+: "PF1/PF2: Excel ต้องมี Sheet QA EXPRESS และ MARKETING";
+
+document.getElementById("importStatus").textContent = isKD
+? (database.KD.kd.length ? "มีข้อมูล KD CLAIM ที่ Import ไว้" : "กรุณาเลือกไฟล์ Excel KD CLAIM")
+: (database[pf].express.length || database[pf].claim.length
+? "มีข้อมูลที่ Import ไว้ในหน้านี้"
+: "กรุณาเลือกไฟล์ Excel ของ " + pf);
+
+if (isKD) {
+updateKD();
+} else {
+updateDashboard("express");
+updateDashboard("claim");
+}
+setTimeout(resizeCharts, 150);
+}
+
+function goHome() {
+document.getElementById("dashboardPage").classList.add("hidden");
+document.getElementById("homePage").classList.remove("hidden");
+}
+
+function showPage(type) {
+document.getElementById("expressPage").classList.toggle("active", type === "express");
+document.getElementById("claimPage").classList.toggle("active", type === "claim");
+document.getElementById("expressTab").classList.toggle("active", type === "express");
+document.getElementById("claimTab").classList.toggle("active", type === "claim");
+setTimeout(resizeCharts, 150);
+}
+
+function resizeCharts() {
+Object.values(charts).forEach(c => { if (c) c.resize(); });
+}
+
+// ==================================================
+// PF SHEET READER
+// ==================================================
+
+function readSheet(workbook, sheetName) {
+const actualName = workbook.SheetNames.find(n => normalize(n) === normalize(sheetName));
+if (!actualName) throw new Error("ไม่พบ Sheet: " + sheetName);
+
+const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[actualName], {
+header: 1, defval: "", raw: true
+});
+
+let headerRow = -1;
+let headers = [];
+const dateColumnName = sheetName === "MARKETING" ? "INFORM DATE" : "DATE";
+
+for (let i = 0; i < Math.min(40, matrix.length); i++) {
+const h = matrix[i] || [];
+const normalized = h.map(normalize);
+const hasDate = normalized.includes(normalize(dateColumnName));
+const hasStatus = normalized.includes("ALL STATUS");
+const hasUsefulColumn =
+findColumn(h, "model") >= 0 ||
+findColumn(h, "express") >= 0 ||
+findColumn(h, "trouble") >= 0 ||
+findColumn(h, "symptom") >= 0 ||
+findColumn(h, "cause") >= 0;
+
+if (hasDate && hasStatus && hasUsefulColumn) {
+headerRow = i;
+headers = h;
+break;
+}
+}
+
+if (headerRow < 0) {
+throw new Error("ไม่พบหัวตารางที่มี " + dateColumnName + " และ ALL STATUS ใน Sheet " + sheetName);
+}
+
+const normalizedHeaders = headers.map(normalize);
+const dateIndex = normalizedHeaders.indexOf(normalize(dateColumnName));
+const statusIndex = normalizedHeaders.indexOf("ALL STATUS");
+
+if (dateIndex < 0) throw new Error("ไม่พบคอลัมน์ " + dateColumnName + " ใน " + sheetName);
+if (statusIndex < 0) throw new Error("ไม่พบคอลัมน์ ALL STATUS ใน " + sheetName);
+
+const col = {};
+Object.keys(aliases).forEach(k => {
+col[k] = k === "date" ? dateIndex : k === "status" ? statusIndex : findColumn(headers, k);
+});
+
+function val(row, key) {
+return col[key] >= 0 ? (row[col[key]] ?? "") : "";
+}
+
+return matrix.slice(headerRow + 1).map(row => {
+const date = parseDate(val(row, "date"));
+return {
+date,
+month: parseMonth(val(row, "month"), date),
+year: parseYear("", date),
+model: String(val(row, "model") ?? "").trim(),
+express: String(val(row, "express") ?? "").trim(),
+trouble: String(val(row, "trouble") ?? "").trim(),
+symptom: String(val(row, "symptom") ?? "").trim(),
+cause: String(val(row, "cause") ?? "").trim(),
+status: getStatus(val(row, "status"))
+};
+}).filter(r => r.model || r.express || r.trouble || r.symptom || r.cause);
+}
+
+// ==================================================
+// KD CLAIM SHEET READER
+// ==================================================
+
+function normalizeKDHeader(v) {
+return normalize(v).replace(/[^A-Z0-9]/g, "");
+}
+
+function findKDWorksheet(workbook) {
+const required = {
+claim: ["CLAIMNO","CLAIMNUMBER"],
+type: ["TYPEUNIT"],
+status: ["STATUS","ALLSTATUS"],
+date: ["DATEFULL"],
+resp: ["RESP","RESPONSIBLE","RESPONSIBILITY","RESPDEPT","RESPDEPARTMENT"]
+};
+
+for (const name of workbook.SheetNames) {
+const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[name], {
+header: 1, defval: "", raw: true
+});
+
+for (let i = 0; i < Math.min(100, matrix.length); i++) {
+const headers = matrix[i] || [];
+const normalized = headers.map(normalizeKDHeader);
+const findIndex = aliases => normalized.findIndex(h => aliases.includes(h));
+
+const idx = {
+claim: findIndex(required.claim),
+type: findIndex(required.type),
+status: findIndex(required.status),
+date: findIndex(required.date),
+resp: findIndex(required.resp)
+};
+
+if (idx.claim >= 0 && idx.type >= 0 && idx.status >= 0 && idx.date >= 0) {
+return { sheetName: name, headerRow: i, headers, idx };
+}
+}
+}
+
+throw new Error("ไม่พบหัวคอลัมน์ KD CLAIM กรุณาตรวจสอบว่ามี Claim No., TYPE UNIT, STATUS และ DATE FULL");
+}
+
+function readKDSheet(workbook) {
+const found = findKDWorksheet(workbook);
+const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[found.sheetName], {
+header: 1, defval: "", raw: true
+});
+const idx = found.idx;
+
+return matrix.slice(found.headerRow + 1).map(row => {
+const date = parseDate(row[idx.date]);
+return {
+date,
+month: date ? date.getMonth() : -1,
+year: date ? date.getFullYear() : null,
+claimNo: String(row[idx.claim] ?? "").trim(),
+typeUnit: cleanTypeUnit(row[idx.type]),
+status: getKDStatus(row[idx.status]),
+resp: idx.resp >= 0 ? (String(row[idx.resp] ?? "").trim() || "ไม่ระบุ") : "ไม่ระบุ"
+};
+}).filter(r => r.claimNo || r.typeUnit);
+}
+
+// ==================================================
+// IMPORT EXCEL
+// ==================================================
+
+document.getElementById("excelFile").addEventListener("change", async function(e) {
+const file = e.target.files[0];
+if (!file) return;
+
+const message = document.getElementById("importStatus");
+message.textContent = "กำลังอ่าน Excel...";
+
+try {
+if (typeof XLSX === "undefined") {
+throw new Error("ไม่สามารถโหลด Excel library ได้ กรุณาตรวจสอบ Internet");
+}
+
+const buffer = await file.arrayBuffer();
+const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
+
+if (currentPF === "KD") {
+const kdRows = readKDSheet(workbook);
+database.KD.kd = kdRows;
+updateKD();
+message.textContent = "Import KD CLAIM สำเร็จ: " + kdRows.length + " รายการ";
+} else {
+const newExpress = readSheet(workbook, "QA EXPRESS");
+const newClaim = readSheet(workbook, "MARKETING");
+database[currentPF].express = newExpress;
+database[currentPF].claim = newClaim;
+updateDashboard("express");
+updateDashboard("claim");
+message.textContent =
+"Import " + currentPF + " สำเร็จ | QA EXPRESS: " +
+newExpress.length + " รายการ | MARKETING: " + newClaim.length + " รายการ";
+}
+} catch (err) {
+message.textContent = "Import ไม่สำเร็จ: " + err.message;
+alert("Import ไม่สำเร็จ:\n" + err.message);
+console.error(err);
+}
+e.target.value = "";
+});
+
+// ==================================================
+// CHART FUNCTION
+// ==================================================
+
+function createChart(id, type, labels, datasets, horizontal = false) {
+const canvas = document.getElementById(id);
+if (!canvas) return;
+
+if (charts[id]) {
+charts[id].destroy();
+delete charts[id];
+}
+
+const fixedDatasets = datasets.map(ds => ({
+...ds,
+minBarLength: type === "bar" ? 8 : undefined,
+maxBarThickness: type === "bar" ? 45 : undefined
+}));
+
+const categoryAxis = horizontal ? "y" : "x";
+const valueAxis = horizontal ? "x" : "y";
+
+const scales = (type === "doughnut" || type === "pie") ? {} : {
+[categoryAxis]: {
+ticks: { minRotation: 0, maxRotation: 0, autoSkip: horizontal ? false : true }
+},
+[valueAxis]: {
+beginAtZero: true,
+min: 0,
+ticks: { precision: 0, stepSize: 1 }
+}
+};
+
+charts[id] = new Chart(canvas, {
+type,
+data: { labels, datasets: fixedDatasets },
+options: {
+responsive: true,
+maintainAspectRatio: false,
+indexAxis: horizontal ? "y" : "x",
+plugins: { legend: { position: "bottom" } },
+scales
+},
+plugins: [sliceLabelPlugin]
+});
+}
+
+// ==================================================
+// PF FILTER SYSTEM
+// ==================================================
+
+function getData(type) {
+return database[currentPF][type];
+}
+
+function getPFYear(r) {
+return getYear(r);
+}
+
+function getPFFilteredData(type) {
+const rows = getData(type);
+const p = type === "express" ? "express" : "claim";
+const year = document.getElementById(p + "YearFilter").value;
+const month = document.getElementById(p + "MonthDashboardFilter").value;
+const model = document.getElementById(p + "ModelDashboardFilter").value;
+
+return rows.filter(r => {
+const matchYear = !year || String(getPFYear(r)) === year;
+const matchMonth = month === "" || getMonth(r) === Number(month);
+const matchModel = !model || r.model === model;
+return matchYear && matchMonth && matchModel;
+});
+}
+
+function setSelectOptions(id, values, firstLabel, oldValue) {
+const select = document.getElementById(id);
+select.innerHTML =
+'<option value="">' + firstLabel + '</option>' +
+values.map(v =>
+'<option value="' + escapeHTML(v.value) + '">' + escapeHTML(v.label) + '</option>'
+).join("");
+if (values.some(v => String(v.value) === String(oldValue))) {
+select.value = oldValue;
+} else {
+select.value = "";
+}
+}
+
+function populateDashboardFilters(type) {
+const rows = getData(type);
+const p = type === "express" ? "express" : "claim";
+const yearSelect = document.getElementById(p + "YearFilter");
+const monthSelect = document.getElementById(p + "MonthDashboardFilter");
+const modelSelect = document.getElementById(p + "ModelDashboardFilter");
+
+const oldYear = yearSelect.value;
+const oldMonth = monthSelect.value;
+const oldModel = modelSelect.value;
+
+const years = [...new Set(rows.map(getPFYear).filter(Boolean))].sort((a,b) => a-b);
+const availableMonths = [...new Set(rows.map(getMonth).filter(m => m >= 0))].sort((a,b) => a-b);
+const models = [...new Set(rows.map(r => r.model).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+
+setSelectOptions(p + "YearFilter", years.map(y => ({value:y, label:y})), "ทุกปี", oldYear);
+setSelectOptions(p + "MonthDashboardFilter", availableMonths.map(m => ({value:m, label:months[m]})), "ทุกเดือน", oldMonth);
+setSelectOptions(p + "ModelDashboardFilter", models.map(m => ({value:m, label:m})), "ทุก Model", oldModel);
+}
+
+function resetDashboardFilter(type) {
+const p = type === "express" ? "express" : "claim";
+document.getElementById(p + "YearFilter").value = "";
+document.getElementById(p + "MonthDashboardFilter").value = "";
+document.getElementById(p + "ModelDashboardFilter").value = "";
+updateDashboard(type);
+}
+
+// ==================================================
+// PF1 / PF2 DASHBOARD
+// ==================================================
+
+function updateDashboard(type) {
+const p = type === "express" ? "express" : "claim";
+populateDashboardFilters(type);
+const rows = getPFFilteredData(type);
+
+document.getElementById(p + "Total").textContent = rows.length;
+document.getElementById(p + "Open").textContent = rows.filter(r => r.status === "OPEN").length;
+document.getElementById(p + "Close").textContent = rows.filter(r => r.status === "CLOSE").length;
+document.getElementById(p + "History").textContent = rows.filter(r => r.status === "PRODUCTION HISTORY").length;
+document.getElementById(p + "Support").textContent = rows.filter(r => r.status === "SUPPORT").length;
+document.getElementById(p + "Unknown").textContent = rows.filter(r => r.status === "UNKNOWN").length;
+
+const models = {};
+rows.forEach(r => {
+const k = r.model || "ไม่ระบุ";
+models[k] = (models[k] || 0) + 1;
+});
+document.getElementById(p + "Models").textContent = Object.keys(models).filter(x => x !== "ไม่ระบุ").length;
+document.getElementById(p + "Months").textContent = [...new Set(rows.map(getMonth).filter(x => x >= 0))].length;
+
+const monthly = months.map((m, i) => rows.filter(r => getMonth(r) === i).length);
+createChart(p + "Monthly", "bar", months, [{
+label: "จำนวนรายการ", data: monthly, backgroundColor: "#1769aa"
+}]);
+
+const statusDatasets = [
+{label:"OPEN", backgroundColor: statusColors.OPEN},
+{label:"CLOSE", backgroundColor: statusColors.CLOSE},
+{label:"PRODUCTION HISTORY", backgroundColor: statusColors["PRODUCTION HISTORY"]},
+{label:"SUPPORT", backgroundColor: statusColors.SUPPORT}
+].map(s => ({
+label: s.label,
+backgroundColor: s.backgroundColor,
+data: months.map((m, i) => rows.filter(r => getMonth(r) === i && r.status === s.label).length)
+}));
+createChart(p + "Status", "bar", months, statusDatasets);
+
+const modelNames = Object.keys(models);
+createChart(p + "Model", "bar", modelNames, [{
+label: "จำนวนรายการ", data: modelNames.map(x => models[x]), backgroundColor: "#1769aa"
+}]);
+
+const trouble = {};
+rows.forEach(r => { if (r.trouble) trouble[r.trouble] = (trouble[r.trouble] || 0) + 1; });
+const top = Object.keys(trouble).sort((a,b) => trouble[b] - trouble[a]).slice(0, 10);
+createChart(p + "Trouble", "bar", top, [{
+label: "จำนวนรายการ", data: top.map(x => trouble[x]), backgroundColor: "#7c3aed"
+}], true);
+
+const causes = {};
+rows.forEach(r => { if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1; });
+const causeNames = Object.keys(causes).sort((a,b) => causes[b] - causes[a]);
+createChart(p + "Cause", "bar", causeNames, [{
+label: "จำนวนรายการ", data: causeNames.map(x => causes[x]), backgroundColor: "#0f766e"
+}], true);
+
+renderTable(type);
+}
+
+// ==================================================
+// PF ISSUE TRACKING
+// ==================================================
+
+function renderTable(type) {
+const p = type === "express" ? "express" : "claim";
+const rows = getPFFilteredData(type);
+const search = document.getElementById(p + "Search").value.toLowerCase().trim();
+const model = document.getElementById(p + "ModelFilter").value;
+const month = document.getElementById(p + "MonthFilter").value;
+const status = document.getElementById(p + "StatusFilter").value;
+
+const tableModels = [...new Set(rows.map(r => r.model).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+setSelectOptions(p + "ModelFilter", tableModels.map(m => ({value:m, label:m})), "ทุก Model", model);
+
+const tableMonths = [...new Set(rows.map(getMonth).filter(m => m >= 0))].sort((a,b) => a-b);
+setSelectOptions(p + "MonthFilter", tableMonths.map(m => ({value:m, label:months[m]})), "ทุกเดือน", month);
+
+const finalModel = document.getElementById(p + "ModelFilter").value;
+const finalMonth = document.getElementById(p + "MonthFilter").value;
+
+const finalFiltered = rows.filter(r => {
+const text = [
+r.date ? r.date.toLocaleDateString("th-TH") : "",
+r.model, r.express, r.trouble, r.symptom, r.cause, r.status
+].join(" ").toLowerCase();
+return (
+(!search || text.includes(search)) &&
+(!finalModel || r.model === finalModel) &&
+(finalMonth === "" || getMonth(r) === Number(finalMonth)) &&
+(!status || r.status === status)
+);
+});
+
+document.getElementById(p + "Table").innerHTML = finalFiltered.map(r => `
+<tr>
+<td>${escapeHTML(r.date ? r.date.toLocaleDateString("th-TH") : "-")}</td>
+<td>${escapeHTML(r.model || "-")}</td>
+<td>${escapeHTML(r.express || "-")}</td>
+<td>${escapeHTML(r.trouble || "-")}</td>
+<td>${escapeHTML(r.symptom || "-")}</td>
+<td>${escapeHTML(r.cause || "-")}</td>
+<td class="${statusClass(r.status)}">${escapeHTML(r.status)}</td>
+</tr>
+`).join("") || '<tr><td colspan="7" style="text-align:center">ไม่พบข้อมูล</td></tr>';
+
+document.getElementById(p + "Count").textContent =
+"แสดง " + finalFiltered.length + " จาก " + rows.length + " รายการหลัง Dashboard Filter";
+}
+
+// ==================================================
+// KD CLAIM DASHBOARD
+// ==================================================
+
+function getKDFilteredRows() {
+const rows = database.KD.kd;
+const selectedYear = document.getElementById("kdYearFilter").value;
+return rows.filter(r => selectedYear === "" || String(getYear(r)) === selectedYear);
+}
+
+function renderKDRespPies(rows, chartTypes) {
+Object.keys(charts).filter(id => id.startsWith("kdRespPie_")).forEach(id => {
+charts[id].destroy();
+delete charts[id];
+});
+
+const box = document.getElementById("kdRespPies");
+const withOpen = chartTypes.filter(t => rows.some(r => r.typeUnit === t && r.status === "OPEN"));
+const withoutOpen = chartTypes.filter(t => !withOpen.includes(t));
+
+if (!withOpen.length) {
+box.innerHTML = '<p class="note" style="grid-column:1/-1">ไม่มีรายการ OPEN</p>';
+return;
+}
+
+box.innerHTML = withOpen.map((t, i) => `
+<div class="panel">
+<h3>${escapeHTML(t)}</h3>
+<div class="chartbox"><canvas id="kdRespPie_${i}"></canvas></div>
+<p class="note" id="kdRespNote_${i}"></p>
+</div>
+`).join("") + (withoutOpen.length
+? '<p class="note" style="grid-column:1/-1">ไม่มี OPEN: ' + withoutOpen.map(escapeHTML).join(", ") + '</p>'
+: "");
+
+withOpen.forEach((t, i) => {
+const openRows = rows.filter(r => r.typeUnit === t && r.status === "OPEN");
+const resp = {};
+openRows.forEach(r => {
+const k = r.resp || "ไม่ระบุ";
+resp[k] = (resp[k] || 0) + 1;
+});
+const names = Object.keys(resp).sort((a,b) => resp[b] - resp[a]);
+document.getElementById("kdRespNote_" + i).textContent = "OPEN ทั้งหมด " + openRows.length + " รายการ";
+createChart("kdRespPie_" + i, "pie", names, [{
+label: "OPEN",
+data: names.map(n => resp[n]),
+backgroundColor: names.map(n => getRespColor(n))
+}]);
+});
+}
+
+function updateKD() {
+const allRows = database.KD.kd;
+const years = [...new Set(allRows.map(getYear).filter(Boolean))].sort((a,b) => a-b);
+const yearSelect = document.getElementById("kdYearFilter");
+const oldYear = yearSelect.value;
+
+yearSelect.innerHTML = '<option value="">ทุกปี</option>' +
+years.map(y => '<option value="' + y + '">' + y + '</option>').join("");
+if (years.map(String).includes(oldYear)) yearSelect.value = oldYear;
+else yearSelect.value = "";
+
+const rows = getKDFilteredRows();
+const open = rows.filter(r => r.status === "OPEN").length;
+const close = rows.filter(r => r.status === "CLOSE").length;
+const historySupport = rows.filter(r => r.status === "PRODUCTION HISTORY SUPPORT").length;
+const types = [...new Set(rows.map(r => r.typeUnit).filter(Boolean))];
+
+document.getElementById("kdTotal").textContent = rows.length;
+document.getElementById("kdOpen").textContent = open;
+document.getElementById("kdClose").textContent = close;
+document.getElementById("kdHistorySupport").textContent = historySupport;
+document.getElementById("kdTypes").textContent = types.length;
+document.getElementById("kdYears").textContent = years.length;
+
+const chartTypes = [...kdTypes];
+types.forEach(t => { if (!chartTypes.includes(t)) chartTypes.push(t); });
+
+createChart("kdTypeChart", "bar", chartTypes, [{
+label: "จำนวน Claim",
+data: chartTypes.map(t => rows.filter(r => r.typeUnit === t).length),
+backgroundColor: "#9333ea"
+}]);
+
+createChart("kdMonthlyChart", "bar", months, [{
+label: "จำนวน Claim",
+data: months.map((m, i) => rows.filter(r => getMonth(r) === i).length),
+backgroundColor: "#1769aa"
+}]);
+
+const kdStatusDatasets = kdStatuses.map(s => ({
+label: s,
+data: chartTypes.map(t => rows.filter(r => r.typeUnit === t && r.status === s).length),
+backgroundColor: statusColors[s]
+}));
+createChart("kdStatusChart", "bar", chartTypes, kdStatusDatasets);
+
+createChart("kdStatusPie", "pie", chartTypes, [{
+label: "OPEN",
+data: chartTypes.map(t => rows.filter(r => r.typeUnit === t && r.status === "OPEN").length),
+backgroundColor: chartTypes.map((t, i) => pieColors[i % pieColors.length])
+}]);
+
+renderKDRespPies(rows, chartTypes);
+
+const typeSelect = document.getElementById("kdTypeFilter");
+const oldType = typeSelect.value;
+typeSelect.innerHTML = '<option value="">ทุก TYPE UNIT</option>' +
+types.map(t => '<option value="' + escapeHTML(t) + '">' + escapeHTML(t) + '</option>').join("");
+if (types.includes(oldType)) typeSelect.value = oldType;
+
+renderKDTable();
+}
+
+function renderKDTable() {
+const rows = getKDFilteredRows();
+const search = document.getElementById("kdSearch").value.toLowerCase().trim();
+const type = document.getElementById("kdTypeFilter").value;
+const status = document.getElementById("kdStatusFilter").value;
+
+const filtered = rows.filter(r => {
+const text = [
+r.date ? r.date.toLocaleDateString("th-TH") : "",
+r.month, r.year, r.claimNo, r.typeUnit, r.status
+].join(" ").toLowerCase();
+return (
+(!search || text.includes(search)) &&
+(!type || r.typeUnit === type) &&
+(!status || r.status === status)
+);
+});
+
+document.getElementById("kdTable").innerHTML = filtered.map(r => `
+<tr>
+<td>${escapeHTML(r.date ? r.date.toLocaleDateString("th-TH") : "-")}</td>
+<td>${escapeHTML(r.month >= 0 ? months[r.month] : "-")}</td>
+<td>${escapeHTML(r.year || "-")}</td>
+<td>${escapeHTML(r.claimNo || "-")}</td>
+<td>${escapeHTML(r.typeUnit || "-")}</td>
+<td class="${statusClass(r.status)}">${escapeHTML(r.status)}</td>
+</tr>
+`).join("") || '<tr><td colspan="6" style="text-align:center">ไม่พบข้อมูล</td></tr>';
+
+document.getElementById("kdCount").textContent =
+"แสดง " + filtered.length + " จาก " + rows.length + " รายการ";
+}
+
+// ==================================================
+// EXPORT CSV
+// ==================================================
+
+function downloadCSV(filename, header, rows) {
+const lines = [header, ...rows];
+const csv = "\uFEFF" + lines.map(row =>
+row.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")
+).join("\r\n");
+
+const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportCSV(type) {
+if (type === "kd") {
+const rows = getKDFilteredRows();
+if (!rows.length) { alert("ไม่มีข้อมูลสำหรับ Export"); return; }
+downloadCSV("KD_CLAIM.csv",
+["DATE FULL","MONTH","YEAR","Claim No.","TYPE UNIT","STATUS"],
+rows.map(r => [
+r.date ? r.date.toLocaleDateString("en-GB") : "",
+r.month >= 0 ? months[r.month] : "",
+r.year, r.claimNo, r.typeUnit, r.status
+])
+);
+return;
+}
+
+const rows = getData(type);
+if (!rows.length) { alert("ไม่มีข้อมูลสำหรับ Export"); return; }
+
+const dateHeader = type === "express" ? "DATE" : "INFORM DATE";
+const numberHeader = type === "express" ? "EXPRESS NO" : "CLAIM NO";
+const titleHeader = type === "express" ? "TROUBLE TITLE" : "CLAIM TITLE";
+const detailHeader = type === "express" ? "SYMPTOM" : "DETAIL";
+
+downloadCSV(currentPF + "_" + type.toUpperCase() + ".csv",
+[dateHeader,"MODEL",numberHeader,titleHeader,detailHeader,"CAUSE CATEGORY","ALL STATUS"],
+rows.map(r => [
+r.date ? r.date.toLocaleDateString("en-GB") : "",
+r.model, r.express, r.trouble, r.symptom, r.cause, r.status
+])
+);
+}
+
+// ==================================================
+// CLEAR DATA
+// ==================================================
+
+function clearCurrentPF() {
+if (!confirm("ต้องการล้างข้อมูล " + currentPF + " ใช่หรือไม่?")) return;
+
+if (currentPF === "KD") {
+database.KD.kd = [];
+document.getElementById("kdSearch").value = "";
+document.getElementById("kdTypeFilter").innerHTML = '<option value="">ทุก TYPE UNIT</option>';
+document.getElementById("kdStatusFilter").value = "";
+document.getElementById("kdYearFilter").innerHTML = '<option value="">ทุกปี</option>';
+updateKD();
+document.getElementById("kdTable").innerHTML = '<tr><td colspan="6">กรุณา Import Excel</td></tr>';
+document.getElementById("kdCount").textContent = "แสดง 0 รายการ";
+["kdTypeChart","kdMonthlyChart","kdStatusChart","kdStatusPie"].forEach(id => {
+if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+});
+} else {
+database[currentPF] = { express: [], claim: [] };
+["express","claim"].forEach(p => {
+["Total","Open","Close","History","Support","Unknown","Models","Months"].forEach(k => {
+document.getElementById(p + k).textContent = "0";
+});
+document.getElementById(p + "Table").innerHTML = '<tr><td colspan="7">กรุณา Import Excel</td></tr>';
+document.getElementById(p + "Count").textContent = "แสดง 0 รายการ";
+document.getElementById(p + "Search").value = "";
+document.getElementById(p + "ModelFilter").innerHTML = '<option value="">ทุก Model</option>';
+document.getElementById(p + "MonthFilter").innerHTML = '<option value="">ทุกเดือน</option>';
+document.getElementById(p + "StatusFilter").value = "";
+document.getElementById(p + "YearFilter").innerHTML = '<option value="">ทุกปี</option>';
+document.getElementById(p + "MonthDashboardFilter").innerHTML = '<option value="">ทุกเดือน</option>';
+document.getElementById(p + "ModelDashboardFilter").innerHTML = '<option value="">ทุก Model</option>';
+[p+"Monthly", p+"Status", p+"Model", p+"Trouble", p+"Cause"].forEach(id => {
+if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+});
+});
+}
+document.getElementById("importStatus").textContent = "ล้างข้อมูล " + currentPF + " แล้ว";
+document.getElementById("excelFile").value = "";
+}
+</script>
+
+</body>
+</html>
